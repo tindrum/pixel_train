@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>vTree-mini Control</title>
+		<style type="text/css">
+			body { font-family: Arial, sans-serif; text-align: center; background: #1a1a1a; color: #fff; padding: 20px; }
+			h1 { color: #4CAF50; }
+			button { background: #4CAF50; color: white; border: none; padding: 20px 40px; margin: 10px; font-size: 18px; cursor: pointer; border-radius: 5px; }
+			button:hover { background: #45a049; }
+			button:active { background: #3d8b40; }
+			.back-btn { background: #666; }
+			.back-btn:hover { background: #555; }
+			.off-btn { background: #f44336; }
+			.off-btn:hover { background: #da190b; }
+			.cycler-btn { background: #2196F3; }
+			.cycler-btn:hover { background: #0b7dda; }
+			.pixelchase-btn { background: #9C27B0; }
+			.pixelchase-btn:hover { background: #7B1FA2; }
+			.wheels-btn { background: #B2A4D5; }
+			.wheels-btn:hover { background: #7695BF; }
+			.singlecolor-btn { background: #9C27B0; }
+			.pixelimage-btn { background: #900090; }
+			.singlecolor-btn:hover { background: #7B1FA2; }
+			.status { margin: 20px; padding: 10px; background: #333; border-radius: 5px; }
+			input[type='range'] { width: 300px; margin: 10px; }
+			input[type='color'] { width: 100px; height: 50px; margin: 10px; border: none; border-radius: 5px; cursor: pointer; }
+			label { display: block; margin: 10px; }
+		</style>
+	</head>
+	<body>
+		<h1>vTree-mini Train Control</h1>
+		<hr><h2>Color Order</h2><label>Pixel Color Order:</label>
+		<input type='radio' id='colorOrderGRB' name='colorOrder' value='grb' 
+		(pixelColorOrder == COLOR_ORDER_GRB ? "checked" : "")
+		onchange='saveColorOrder(\"grb\")'>
+		<label for='colorOrderGRB'>RGB (Red-Green-Blue)</label><br>
+		<input type='radio' id='colorOrderRGB' name='colorOrder' value='rgb' 
+		(pixelColorOrder == COLOR_ORDER_RGB ? "checked" : "")
+		 onchange='saveColorOrder(\"rgb\")'><label for='colorOrderRGB'>GRB (Green-Red-Blue)</label><br>
+		<script>function saveColorOrder(order) { window.location.href='/?colorOrder=' + order; }</script>"
+		<hr><h2>Global Brightness</h2>
+		<label>Brightness: <span id='globalBrightnessValue'>" + String(globalBrightness) + "</span></label>
+		<input type='range' id='globalBrightnessSlider' min='0' max='255' value='" + String(globalBrightness) + "' 
+		oninput='updateGlobalBrightness(this.value)' onchange='saveGlobalBrightness(this.value)'>
+		<label>Total Color Pixels (1-" + String(MAX_COLOR_PIXELS) + "):</label>
+		<input type='number' id='colorPixelCountInput' min='1' max='" + String(MAX_COLOR_PIXELS) + "' value='" + String(totalColorPixelCount) + "' 
+		onchange='saveColorPixelCount(this.value)' inputmode='numeric' pattern='[0-9]*'>
+		<label>Total Effects Pixels (1-" + String(MAX_EFFECTS_PIXELS) + "):</label>
+		<input type='number' id='effectsPixelCountInput' min='1' max='" + String(MAX_EFFECTS_PIXELS) + "' value='" + String(totalEffectsPixelCount) + "' 
+		onchange='saveEffectsPixelCount(this.value)' inputmode='numeric' pattern='[0-9]*'>
+
+		<script>
+			function updateGlobalBrightness(val) {
+				 document.getElementById('globalBrightnessValue').textContent = val; 
+			}
+			function saveGlobalBrightness(val) {
+				window.location.href='/?globalBrightness=' + val;
+			}
+			function saveColorPixelCount(val) {
+				var num = parseInt(val, 10);
+				if (isNaN(num)) num = " + String(totalColorPixelCount) + ";
+				if (num < 1) num = 1;
+				if (num > " + String(MAX_COLOR_PIXELS) + ") num = " + String(MAX_COLOR_PIXELS) + ";
+				document.getElementById('colorPixelCountInput').value = num;
+				window.location.href='/?webcolorpixels=' + num;
+			}
+			function saveEffectsPixelCount(val) {
+				var num = parseInt(val, 10);
+				if (isNaN(num)) num = " + String(totalEffectsPixelCount) + ";
+				if (num < 1) num = 1;
+				if (num > " + String(MAX_EFFECTS_PIXELS) + ") num = " + String(MAX_EFFECTS_PIXELS) + ";
+				document.getElementById('effectsPixelCountInput').value = num;
+				window.location.href='/?webeffectspixels=' + num;
+			}
+		</script>
+		<hr><p>Select a mode:</p>
+		<button class='off-btn' onclick=\"window.location.href='/off?switch=1'\">OFF</button><br>
+		<button class='cycler-btn' onclick=\"window.location.href='/cycler'\">CYCLER</button><br>
+		<button class='pixelchase-btn' onclick=\"window.location.href='/pixelchase'\">PIXEL CHASE</button><br>
+		<button class='wheel-btn' onclick=\"window.location.href='/trainwheels'\">WHEEL ANIMATE</button><br>
+		<button class='singlecolor-btn' onclick=\"window.location.href='/singlecolor'\">SINGLE COLOR</button><br>
+		<button class='pixelimage-btn' onclick=\"window.location.href='/pixelimage'\">PIXEL IMAGE</button><br>
+	</body>
+</html>
