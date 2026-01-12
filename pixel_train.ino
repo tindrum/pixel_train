@@ -81,10 +81,10 @@ const float LED_GAMMA = 2.0f;         // Gamma correction exponent for LED brigh
 String deviceHostname = HOSTNAME_BASE;  // Initialized to base, replaced with unique suffix at runtime
 
 // ------------------------------
-// MARK: Mode definitions
+// MARK: COLORMode definitions
 // ------------------------------
 // Enumeration of available modes
-enum Mode {
+enum COLORMode {
   MODE_OFF,                // All LEDs off
   MODE_CYCLER,             // Color chasing cycler
   MODE_PIXEL_CHASE,        // Pixel chase: cycles through LEDs one at a time
@@ -96,9 +96,9 @@ enum Mode {
 };
 
 // Forward declarations for functions used before they're defined
-bool isModeActive(Mode mode);
-void switchMode(Mode newMode);
-void activateModeDirect(Mode mode);
+bool isModeActive(COLORMode mode);
+void switchMode(COLORMode newMode);
+void activateModeDirect(COLORMode mode);
 void saveSettings();
 void modeSingleColor();
 void modePixelImage();
@@ -107,7 +107,7 @@ void processCyclerBasicParams();
 void processCyclerGradientParams();
 void processCyclerGradientColors();
 
-// Mode switching feedback
+// COLORMode switching feedback
 #define MODE_SWITCH_RED_DURATION_MS 1000  // 1 second of red feedback on mode change
 
 // ------------------------------
@@ -168,31 +168,22 @@ Adafruit_NeoPixel* effectsPixels = nullptr;
 
 
 
-// Mode management
-Mode currentMode = MODE_OFF;  // Current active mode
-Mode pendingMode = MODE_OFF;   // Mode to switch to after red feedback
+// COLORMode management 
+COLORMode currentMode = MODE_OFF;  // Current active mode
+COLORMode pendingMode = MODE_OFF;  // COLORMode to switch to after red feedback
 unsigned long modeSwitchTime = 0;  // Timestamp when mode switch was requested
-bool modeSwitching = false;   // True when showing red feedback during mode switch
-
-// Mapping mode state (for VpixelMapper iOS app)
-bool isMappingMode = false;
-int mappingCurrentIndex = -1;
-int mappingTotalCount = 0;
-Mode previousMode = MODE_OFF;
-bool mappingFlashActive = false;
-bool mappingFlashLEDState = false;
-unsigned long mappingFlashLastChange = 0;
-int mappingFlashCyclesRemaining = 0;
+bool modeSwitching = false;        // True when showing red feedback during mode switch
 
 // Web server
 WebServer server(80);  // HTTP server on port 80
 
 // === ULTIMATE CYCLER GLOBALS ===
-uint32_t cyclerTimeBase = 0;  // Master animation time base
+uint32_t cyclerTimeBase = 0;      // Master animation time base
 uint8_t  cyclerSpeed     = 50;    // 25–150, milliseconds per update (higher = slower)
 uint8_t  cyclerDensity   = 80;    // 10–200 → how stretched/compressed the rainbow is
 int8_t   cyclerDirection  = 1;    // 1 or -1
-uint8_t  cyclerStyle      = 0;    // 0=pastel sine (old), 1=vibrant primary, 2=theater chase, 3=strobe, 4=custom gradient
+uint8_t  cyclerStyle      = 0;    // 0=pastel sine (old), 1=vibrant primary, 
+                                  //2=theater chase, 3=strobe, 4=custom gradient
 
 // Custom gradient mode variables
 uint8_t  cyclerGradientNumColors = 2;  // 2-5 colors
@@ -227,47 +218,47 @@ volatile unsigned long g_lastInterruptMs = 0;  // Last interrupt time for deboun
 
 
 // Pixel chase mode state
-int pixelChaseCurrentIndex = 0;  // Current LED being lit (0 to pixelChasePixelCount-1)
-uint8_t pixelChaseSpeed = 50;  // Delay in milliseconds (25-150, default: 50ms)
-uint8_t pixelChaseR = 0;  // Red component (0-255, default: 0)
-uint8_t pixelChaseG = 255;  // Green component (0-255, default: 255 for green)
-uint8_t pixelChaseB = 0;  // Blue component (0-255, default: 0)
+int pixelChaseCurrentIndex = 0; // Current LED being lit (0 to pixelChasePixelCount-1)
+uint8_t pixelChaseSpeed = 50;   // Delay in milliseconds (25-150, default: 50ms)
+uint8_t pixelChaseR = 0;        // Red component (0-255, default: 0)
+uint8_t pixelChaseG = 255;      // Green component (0-255, default: 255 for green)
+uint8_t pixelChaseB = 0;        // Blue component (0-255, default: 0)
 int pixelChasePixelCount = 10;  // Number of pixels to cycle through (1-totalPixelCount, default: 10)
 
 // Train Wheel mode state
 // === ULTIMATE WHEEL GLOBALS ===
 uint32_t trainWheelTimeBase = 0;  // Master animation time base
-uint8_t trainWheelSpeed = 30; // 25–150, milliseconds per update (higher = slower)
+uint8_t trainWheelSpeed = 30;     // 25–150, milliseconds per update (higher = slower)
 
 // Train Wheel mode state
-uint8_t trainWheelR = 55;      // Train wheels have a color
+uint8_t trainWheelR = 55;         // Train wheels have a color
 uint8_t trainWheelG = 55;
 uint8_t trainWheelB = 75;
 
-uint8_t trainSmokeR = 75;      // TRain smoke has a color
+uint8_t trainSmokeR = 75;         // Train smoke has a color
 uint8_t trainSmokeG = 55;
 uint8_t trainSmokeB = 55;
 
-uint8_t  trainWheelColors[9][3] = {  // RGB for 5 colors
-  {128, 180, 180},    // Color 0: Red (default)
-  {118, 130, 130},  // Color 1: Black (default)
-  {108, 100, 100},    // Color 2: Green (default)
-  {98, 70, 70},    // Color 3: Black (default)
-  {88, 50, 50},   // Color 4: Magenta (default)
-  {78, 35, 35},    // Color 0: Red (default)
-  {68, 20, 20},    // Color 0: Red (default)
-  {58, 15, 15},    // Color 0: Red (default)
-  {48, 12, 12},    // Color 0: Red (default)
-};
+uint8_t  trainWheelColors[9][3] = { // RGB for 5 colors
+  {128, 180, 180},                  // Color 0: Red (default)
+  {118, 130, 130},                  // Color 1: Black (default)
+  {108, 100, 100},                  // Color 2: Green (default)
+  {98, 70, 70},                     // Color 3: Black (default)
+  {88, 50, 50},                     // Color 4: Magenta (default)
+  {78, 35, 35},                     // Color 0: Red (default)
+  {68, 20, 20},                     // Color 0: Red (default)
+  {58, 15, 15},                     // Color 0: Red (default)
+  {48, 12, 12},                     // Color 0: Red (default)
+};               
 
 uint8_t trainWheelColor[3] = { 55, 55, 75 };
 
 uint8_t  trainSmokeColors[5][3] = {  // RGB for 5 colors
-  {128, 0, 0},    // Color 0: Red (default)
-  {0, 0, 0},  // Color 1: Black (default)
-  {0, 128, 0},    // Color 2: Green (default)
-  {0, 0, 0},    // Color 3: Black (default)
-  {255, 0, 255}   // Color 4: Magenta (default)
+  {128, 0, 0},                       // Color 0: Red (default)
+  {0, 0, 0},                         // Color 1: Black (default)
+  {0, 128, 0},                       // Color 2: Green (default)
+  {0, 0, 0},                         // Color 3: Black (default)
+  {255, 0, 255}                      // Color 4: Magenta (default)
 };
 
 uint8_t trainSmokeColor[3] = { 75, 55, 55 };
@@ -300,8 +291,11 @@ const int desert[] = {
 	48, 255,  44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	46, 253, 41,	42, 249, 37,	41, 249, 37,	45, 252, 41,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	48, 255, 44,	46, 253, 42,	45, 252, 41
 };
 
+
+// Web pages have variable data, so no way to use a static text file
+// at this time. 
  // MARK: External web page files
-INCTXT(WebIndex, "index.html"); // Includes the file
+// INCTXT(WebIndex, "index.html"); // Includes the file
 // This will create global variables:
 //  const __FlashStringHelper gWebIndexData[];        // NULL-terminated Flash string, pointer to the data
 //  const __FlashStringHelper *const gWebIndexEnd;    // Pointer to the end of the data
@@ -347,19 +341,29 @@ void clampEffectsPixelDependentValues() {
 }
 
 // EEPROM storage addresses (ESP32-C3 has EEPROM emulation)
-#define EEPROM_SIZE 512  // Allocate 512 bytes for settings storage
-#define EEPROM_MAGIC 0xABCE  // Magic number to verify EEPROM is initialized (changed to force re-init after layout change)
-#define EEPROM_ADDR_MAGIC 0  // Address for magic number (2 bytes)
-#define EEPROM_ADDR_CURRENT_MODE 2  // Address for current mode (1 byte)
-#define EEPROM_ADDR_GLOBAL_BRIGHTNESS 3  // Address for global brightness (1 byte)
-#define EEPROM_ADDR_COLOR_ORDER 4  // Address for pixel color order (1 byte)
-#define EEPROM_ADDR_BAND_COLORS 5  // Address for band colors (4 bands * 3 RGB = 12 bytes)
-#define EEPROM_ADDR_COLOR_ORGAN_CONFIG 17  // Address for color organ config (pixels/channel, repeats, modes)
-#define EEPROM_ADDR_CYCLER_CONFIG 22  // Address for cycler config (26 bytes: speed, brightness, pixels(2), style, density, direction, gradientNumColors, gradientPixels, 5 colors × 3 RGB, blend mode)
-#define EEPROM_ADDR_SINGLE_COLOR_CONFIG 48  // Address for single color config (RGB, brightness, pixels(2) = 6 bytes)
-#define EEPROM_ADDR_RANDOM_COLOR_ORGAN_PIXELS 54  // Address for random color organ pixels (2 bytes)
-#define EEPROM_ADDR_PIXEL_CHASE_CONFIG 56  // Address for pixel chase config (speed, R, G, B, pixelCount(2) = 6 bytes)
-#define EEPROM_ADDR_TOTAL_COLOR_PIXEL_COUNT 62  // Address for total pixel count (2 bytes, little endian)
+#define EEPROM_SIZE 512                           // Allocate 512 bytes for settings storage
+#define EEPROM_MAGIC 0xABCE                       // Magic number to verify EEPROM is initialized 
+                                                  // (changed to force re-init after layout change)
+#define EEPROM_ADDR_MAGIC 0                       // Address for magic number (2 bytes)
+#define EEPROM_ADDR_CURRENT_MODE 2                // Address for current mode (1 byte)
+#define EEPROM_ADDR_GLOBAL_BRIGHTNESS 3           // Address for global brightness (1 byte)
+#define EEPROM_ADDR_COLOR_ORDER 4                 // Address for pixel color order (1 byte)
+#define EEPROM_ADDR_BAND_COLORS 5                 // Address for band colors
+                                                  // (4 bands * 3 RGB = 12 bytes)
+#define EEPROM_ADDR_COLOR_ORGAN_CONFIG 17         // Address for color organ config 
+                                                  // (pixels/channel, repeats, modes)
+#define EEPROM_ADDR_CYCLER_CONFIG 22              // Address for cycler config
+                                                  // (26 bytes: speed, brightness, pixels(2),
+                                                  // style, density, direction, 
+                                                  // gradientNumColors, gradientPixels, 
+                                                  // 5 colors × 3 RGB, blend mode)
+#define EEPROM_ADDR_SINGLE_COLOR_CONFIG 48        // Address for single color config
+                                                  // (RGB, brightness, pixels(2) = 6 bytes)
+#define EEPROM_ADDR_RANDOM_COLOR_ORGAN_PIXELS 54  // Address for random 
+                                                  // color organ pixels (2 bytes)
+#define EEPROM_ADDR_PIXEL_CHASE_CONFIG 56         // Address for pixel chase config
+                                                  // (speed, R, G, B, pixelCount(2) = 6 bytes)
+#define EEPROM_ADDR_TOTAL_COLOR_PIXEL_COUNT 62    // Address for total pixel count (2 bytes, little endian)
 #define EEPROM_ADDR_TOTAL_EFFECTS_PIXEL_COUNT 64  // Address for total pixel count (2 bytes, little endian)
 
 // Precomputed sine table for cycler mode (360 values, 0-255 range)
@@ -398,16 +402,9 @@ void IRAM_ATTR onButtonISR() {
 // ============================================================================
 // Small helper functions used throughout the code
 
-
-
-
-
-
-
 // ============================================================================
 // GLOBAL AUTO-GAIN
 // ============================================================================
-
 
 // ============================================================================
 // LED MAPPING
@@ -673,7 +670,8 @@ void handleUpdateComplete() {
 // MARK: WEB SERVER HANDLERS
 // ============================================================================
 
-// Common CSS styles for all pages (static - doesn't change)
+// MARK: Common CSS 
+//              styles for all pages (static - doesn't change)
 const char* COMMON_CSS = 
   "body { font-family: Arial, sans-serif; text-align: center; background: #1a1a1a; color: #fff; padding: 20px; }"
   "h1 { color: #4CAF50; }"
@@ -703,49 +701,58 @@ String getCommonCSS() {
   return String(COMMON_CSS);
 }
 
-// Root page - shows all mode buttons
-// Static HTML parts to reduce string concatenation overhead
-const char* HTML_HEAD_START = "<!DOCTYPE html><html><head><title>vTree-mini Control</title><style>";
-const char* HTML_HEAD_END = "</style></head><body><h1>vTree-mini Train Control</h1>";
-const char* HTML_COLOR_ORDER_START = "<hr><h2>Color Order</h2><label>Pixel Color Order:</label>";
-const char* HTML_COLOR_ORDER_SCRIPT = "<script>function saveColorOrder(order) { window.location.href='/?colorOrder=' + order; }</script>";
-const char* HTML_MODE_SELECT = "<hr><p>Select a mode:</p>";
-const char* HTML_BODY_END = "</body></html>";
-
 
 // MARK: HTML main page
+// Root page - shows all mode buttons
 String generateRootHTML() {
   String html;
   html.reserve(800);  // Pre-allocate space to reduce fragmentation
   
-  html = HTML_HEAD_START;
+  html = "<!DOCTYPE html><html><head><title>vTree-mini Control</title><style>";
   html += getCommonCSS();
-  html += HTML_HEAD_END;
-  html += HTML_COLOR_ORDER_START;
+  html += "</style></head><body><h1>vTree-mini Train Control</h1>";
+  
+  // Radio buttons, paired -- functions immediately, does not change page.
+  html += "<hr><h2>Color Order</h2><label>Pixel Color Order:</label>";
+  //
   html += "<input type='radio' id='colorOrderGRB' name='colorOrder' value='grb' ";
   html += (pixelColorOrder == COLOR_ORDER_GRB ? "checked" : "");
   html += " onchange='saveColorOrder(\"grb\")'><label for='colorOrderGRB'>RGB (Red-Green-Blue)</label><br>";
+  // 
   html += "<input type='radio' id='colorOrderRGB' name='colorOrder' value='rgb' ";
   html += (pixelColorOrder == COLOR_ORDER_RGB ? "checked" : "");
   html += " onchange='saveColorOrder(\"rgb\")'><label for='colorOrderRGB'>GRB (Green-Red-Blue)</label><br>";
-  html += HTML_COLOR_ORDER_SCRIPT;
+  //
+//   html += HTML_COLOR_ORDER_SCRIPT;
+  // Radio buttons end;
+  
+  // Slider input -- functions immediately, does not change page.
   html += "<hr><h2>Global Brightness</h2>";
   html += "<label>Brightness: <span id='globalBrightnessValue'>" + String(globalBrightness) + "</span></label>";
   html += "<input type='range' id='globalBrightnessSlider' min='0' max='255' value='" + String(globalBrightness) + "' ";
   html += "oninput='updateGlobalBrightness(this.value)' onchange='saveGlobalBrightness(this.value)'>";
-
+  // Slider input end;
+  
+  // Number increment and text input --  functions immediately, does not change page.
   html += "<label>Total Color Pixels (1-" + String(MAX_COLOR_PIXELS) + "):</label>";
   html += "<input type='number' id='colorPixelCountInput' min='1' max='" + String(MAX_COLOR_PIXELS) + "' value='" + String(totalColorPixelCount) + "' ";
   html += "onchange='saveColorPixelCount(this.value)' inputmode='numeric' pattern='[0-9]*'>";
 
+  // Number increment and text input --  functions immediately, does not change page.
   html += "<label>Total Effects Pixels (1-" + String(MAX_EFFECTS_PIXELS) + "):</label>";
   html += "<input type='number' id='effectsPixelCountInput' min='1' max='" + String(MAX_EFFECTS_PIXELS) + "' value='" + String(totalEffectsPixelCount) + "' ";
   html += "onchange='saveEffectsPixelCount(this.value)' inputmode='numeric' pattern='[0-9]*'>";
 
   html += "<script>";
+  
+  // Save Color Order (rgb or grb) Radio buttons script
+  html += "function saveColorOrder(order) { window.location.href='/?colorOrder=' + order; }";
+  
+  // Global Brightness slider functions
   html += "function updateGlobalBrightness(val) { document.getElementById('globalBrightnessValue').textContent = val; }";
   html += "function saveGlobalBrightness(val) { window.location.href='/?globalBrightness=' + val; }";
-
+  
+  
   html += "function saveColorPixelCount(val) {";
   html += "  var num = parseInt(val, 10);";
   html += "  if (isNaN(num)) num = " + String(totalColorPixelCount) + ";";
@@ -765,14 +772,14 @@ String generateRootHTML() {
   html += "}";
 
   html += "</script>";
-  html += HTML_MODE_SELECT;
+  html += "<hr><p>Select a mode:</p>";
   html += "<button class='off-btn' onclick=\"window.location.href='/off?switch=1'\">OFF</button><br>";
   html += "<button class='cycler-btn' onclick=\"window.location.href='/cycler'\">CYCLER</button><br>";
   html += "<button class='pixelchase-btn' onclick=\"window.location.href='/pixelchase'\">PIXEL CHASE</button><br>";
   html += "<button class='wheel-btn' onclick=\"window.location.href='/trainwheels'\">WHEEL ANIMATE</button><br>";
   html += "<button class='singlecolor-btn' onclick=\"window.location.href='/singlecolor'\">SINGLE COLOR</button><br>";
   html += "<button class='pixelimage-btn' onclick=\"window.location.href='/pixelimage'\">PIXEL IMAGE</button><br>";
-  html += HTML_BODY_END;
+  html += "</body></html>";
   return html;
 }
 
@@ -780,12 +787,12 @@ String generateRootHTML() {
 // Off mode configuration page
 String generateOffHTML() {
   String html = "<!DOCTYPE html><html><head>";
-  html += "<title>Off Mode - vTree-mini</title>";
+  html += "<title>Off COLORMode - vTree-mini</title>";
   html += "<style>" + getCommonCSS() + "</style></head><body>";
-  html += "<h1>Off Mode</h1>";
+  html += "<h1>Off COLORMode</h1>";
   html += "<div class='status'>Status: All LEDs are off</div>";
   if (!isModeActive(MODE_OFF)) {
-    html += "<p><button class='off-btn' onclick=\"window.location.href='/off?switch=1'\">Switch to OFF Mode</button></p>";
+    html += "<p><button class='off-btn' onclick=\"window.location.href='/off?switch=1'\">Switch to OFF COLORMode</button></p>";
   } else {
     html += "<p>Currently active mode</p>";
   }
@@ -798,14 +805,14 @@ String generateOffHTML() {
 // Cycler mode configuration page
 String generateCyclerHTML() {
   String html = "<!DOCTYPE html><html><head>";
-  html += "<title>Cycler Mode - vTree-mini Train</title>";
+  html += "<title>Cycler COLORMode - vTree-mini Train</title>";
   html += "<style>" + getCommonCSS() + "</style></head><body>";
-  html += "<h1>Cycler Mode</h1>";
+  html += "<h1>Cycler COLORMode</h1>";
   if (isModeActive(MODE_CYCLER)) {
     html += "<div class='status'>Status: Active - Color chasing effect running</div>";
   } else {
     html += "<div class='status'>Status: Inactive</div>";
-    html += "<p><button class='cycler-btn' onclick=\"window.location.href='/cycler?switch=1'\">Switch to CYCLER Mode</button></p>";
+    html += "<p><button class='cycler-btn' onclick=\"window.location.href='/cycler?switch=1'\">Switch to CYCLER COLORMode</button></p>";
   }
   
   // Style selector
@@ -856,7 +863,7 @@ String generateCyclerHTML() {
          "oninput=\"document.getElementById('numColorsValue').textContent=this.value\" "
          "onchange=\"fetch('/cycler?gradient_colors='+this.value)\">";
   
-  html += "<label>Gradient Blend Mode:</label>";
+  html += "<label>Gradient Blend COLORMode:</label>";
   html += "<select id='gradientBlendSelect' onchange='saveGradientBlend(this.value)'>";
   html += "<option value='hsv'" + String(cyclerGradientBlendMode == GRADIENT_BLEND_HSV ? " selected" : "") + ">HSV (smooth hue wrap)</option>";
   html += "<option value='rgb'" + String(cyclerGradientBlendMode == GRADIENT_BLEND_RGB ? " selected" : "") + ">Direct RGB (crossfade only)</option>";
@@ -910,7 +917,7 @@ String generatePixelChaseHTML() {
   char hexColor[8];
   sprintf(hexColor, "#%02X%02X%02X", pixelChaseR, pixelChaseG, pixelChaseB);
   
-  String html = "<!DOCTYPE html><html><head><title>Pixel Chase Mode</title>";
+  String html = "<!DOCTYPE html><html><head><title>Pixel Chase COLORMode</title>";
   html += "<style>";
   html += "body { font-family: Arial, sans-serif; margin: 20px; background: #f0f0f0; }";
   html += ".status { background: #4CAF50; color: white; padding: 10px; border-radius: 5px; margin: 10px 0; }";
@@ -922,13 +929,13 @@ String generatePixelChaseHTML() {
   html += "input[type='range'] { width: 300px; margin: 5px 0; }";
   html += "input[type='color'] { width: 100px; height: 50px; margin: 10px; border: none; border-radius: 5px; cursor: pointer; }";
   html += "</style></head><body>";
-  html += "<h1>Pixel Chase Mode</h1>";
+  html += "<h1>Pixel Chase COLORMode</h1>";
   
   if (isModeActive(MODE_PIXEL_CHASE)) {
     html += "<div class='status'>Status: Active - Cycling through LEDs</div>";
   } else {
     html += "<div class='status'>Status: Inactive</div>";
-    html += "<p><button class='pixelchase-btn' onclick=\"window.location.href='/pixelchase?switch=1'\">Switch to PIXEL CHASE Mode</button></p>";
+    html += "<p><button class='pixelchase-btn' onclick=\"window.location.href='/pixelchase?switch=1'\">Switch to PIXEL CHASE COLORMode</button></p>";
   }
   
   html += "<label>Color: <input type='color' id='colorPicker' value='" + String(hexColor) + "' ";
@@ -969,7 +976,7 @@ String generateWheelAnimationHTML() {
   char hexColor[8];
   sprintf(hexColor, "#%02X%02X%02X", pixelChaseR, pixelChaseG, pixelChaseB);
   
-  String html = "<!DOCTYPE html><html><head><title>Train Wheel Animation Mode</title>";
+  String html = "<!DOCTYPE html><html><head><title>Train Wheel Animation COLORMode</title>";
   html += "<style>";
   html += "body { font-family: Arial, sans-serif; margin: 20px; background: #f0f0f0; }";
   html += ".status { background: #4CAF50; color: white; padding: 10px; border-radius: 5px; margin: 10px 0; }";
@@ -987,7 +994,7 @@ String generateWheelAnimationHTML() {
     html += "<div class='status'>Status: Active - Animating Wheels</div>";
   } else {
     html += "<div class='status'>Status: Inactive</div>";
-    html += "<p><button class='wheel-btn' onclick=\"window.location.href='/trainwheels?switch=1'\">Switch to WHEEL ANIMATION Mode</button></p>";
+    html += "<p><button class='wheel-btn' onclick=\"window.location.href='/trainwheels?switch=1'\">Switch to WHEEL ANIMATION COLORMode</button></p>";
   }
   
   html += "<label>Wheel Color: <input type='color' id='colorPicker' value='" + String(hexColor) + "' ";
@@ -1026,7 +1033,7 @@ String generatePixelImageHTML() {
   char hexColor[8];
   sprintf(hexColor, "#%02X%02X%02X", pixelChaseR, pixelChaseG, pixelChaseB);
   
-  String html = "<!DOCTYPE html><html><head><title>Pixel Image Mode</title>";
+  String html = "<!DOCTYPE html><html><head><title>Pixel Image COLORMode</title>";
   html += "<style>";
   html += "body { font-family: Arial, sans-serif; margin: 20px; background: #f0f0f0; }";
   html += ".status { background: #4CAF50; color: white; padding: 10px; border-radius: 5px; margin: 10px 0; }";
@@ -1038,13 +1045,13 @@ String generatePixelImageHTML() {
   html += "input[type='range'] { width: 300px; margin: 5px 0; }";
   html += "input[type='color'] { width: 100px; height: 50px; margin: 10px; border: none; border-radius: 5px; cursor: pointer; }";
   html += "</style></head><body>";
-  html += "<h1>Pixel Image Mode</h1>";
+  html += "<h1>Pixel Image COLORMode</h1>";
   
   if (isModeActive(MODE_PIXEL_IMAGE)) {
     html += "<div class='status'>Status: Active - Pixel Image</div>";
   } else {
     html += "<div class='status'>Status: Inactive</div>";
-    html += "<p><button class='pixelimage-btn' onclick=\"window.location.href='/pixelimage?switch=1'\">Switch to PIXEL IMAGE Mode</button></p>";
+    html += "<p><button class='pixelimage-btn' onclick=\"window.location.href='/pixelimage?switch=1'\">Switch to PIXEL IMAGE COLORMode</button></p>";
   }
   
  //  html += "<label>Color: <input type='color' id='colorPicker' value='" + String(hexColor) + "' ";
@@ -1121,14 +1128,14 @@ String generateSingleColorHTML() {
   sprintf(hexColor, "#%02X%02X%02X", singleColorR, singleColorG, singleColorB);
   
   String html = "<!DOCTYPE html><html><head>";
-  html += "<title>Single Color Mode - vTree-mini Train</title>";
+  html += "<title>Single Color COLORMode - vTree-mini Train</title>";
   html += "<style>" + getCommonCSS() + "</style></head><body>";
-  html += "<h1>Train - Single Color Mode</h1>";
+  html += "<h1>Train - Single Color COLORMode</h1>";
   if (isModeActive(MODE_SINGLE_COLOR)) {
     html += "<div class='status'>Status: Active - Solid color display</div>";
   } else {
     html += "<div class='status'>Status: Inactive</div>";
-    html += "<p><button class='singlecolor-btn' onclick=\"window.location.href='/singlecolor?switch=1'\">Switch to SINGLE COLOR Mode</button></p>";
+    html += "<p><button class='singlecolor-btn' onclick=\"window.location.href='/singlecolor?switch=1'\">Switch to SINGLE COLOR COLORMode</button></p>";
   }
   html += buildSingleColorHTMLBody(hexColor);
   html += buildSingleColorHTMLScripts();
@@ -1268,8 +1275,8 @@ void handleRoot() {
       }
     }
   }
-//  server.send(200, "text/html", generateRootHTML());
-  server.send(200, "text/html", gWebIndexData);
+ server.send(200, "text/html", generateRootHTML());
+//   server.send(200, "text/html", gWebIndexData);
 }
 
 // Off mode handler
@@ -1308,20 +1315,8 @@ void handleOff() {
 // Next handler - turn off current LED, ready for next
 // API endpoint: /next
 void handleNext() {
-  if (!isMappingMode) {
     server.send(400, "text/plain", "Not in mapping mode");
     return;
-  }
-  
-  // Turn off current LED
-  colorPixels->clear();
-  colorPixels->show();
-  stopMappingFlash();
-  
-  mappingCurrentIndex = -1;
-  
-  server.send(200, "text/plain", "OK");
-  Serial.println("LED turned off, ready for next");
 }
 
 
@@ -1740,164 +1735,6 @@ void handlePixelImage() {
 
 
 
-// Start mapping mode handler
-// API endpoint: /startmapping?count=X
-// Enters mapping mode, stores pixel count, temporarily overrides current mode
-void handleStartMapping() {
-  if (server.hasArg("count")) {
-    int count = server.arg("count").toInt();
-    
-    if (count > 0 && count <= totalColorPixelCount) {
-      // Save current mode
-      previousMode = currentMode;
-      
-      // Enter mapping mode
-      isMappingMode = true;
-      mappingTotalCount = count;
-      mappingCurrentIndex = -1;
-      
-      // Turn off all LEDs
-      colorPixels->clear();
-      colorPixels->show();
-      stopMappingFlash();
-      
-      // Stop current mode processing (mapping mode will override)
-      modeSwitching = false;
-      
-      server.send(200, "text/plain", "OK");
-      Serial.printf("Mapping mode started: %d pixels\n", count);
-    } else {
-      server.send(400, "text/plain", "Invalid count. Must be 1-" + String(totalColorPixelCount));
-    }
-  } else {
-    server.send(400, "text/plain", "Missing count parameter");
-  }
-}
-
-// Light on handler - turn on specific LED bright green
-// API endpoint: /lighton?index=X
-// Turns on LED at index and keeps it on until /next is called
-void handleLightOn() {
-  if (!isMappingMode) {
-    server.send(400, "text/plain", "Not in mapping mode. Call /startmapping first");
-    return;
-  }
-  
-  if (server.hasArg("index")) {
-    int index = server.arg("index").toInt();
-    
-    if (index >= 0 && index < totalColorPixelCount) {
-      // Turn off all LEDs first and start flash pattern
-      colorPixels->clear();
-      colorPixels->show();
-      startMappingFlash(index);
-      
-      server.send(200, "text/plain", "OK");
-      Serial.printf("LED %d flash pattern started\n", index);
-    } else {
-      server.send(400, "text/plain", "Invalid index. Must be 0-" + String(totalColorPixelCount - 1));
-    }
-  } else {
-    server.send(400, "text/plain", "Missing index parameter");
-  }
-}
-
-// Stop mapping mode handler
-// API endpoint: /stopmapping
-// Exits mapping mode and restores previous mode
-void handleStopMapping() {
-  if (!isMappingMode) {
-    server.send(400, "text/plain", "Not in mapping mode");
-    return;
-  }
-  
-  // Turn off all LEDs
-  colorPixels->clear();
-  colorPixels->show();
-  stopMappingFlash();
-  
-  // Exit mapping mode
-  isMappingMode = false;
-  mappingCurrentIndex = -1;
-  mappingTotalCount = 0;
-  
-  // Restore previous mode
-  if (previousMode != MODE_OFF) {
-    switchMode(previousMode);
-  } else {
-    currentMode = MODE_OFF;
-  }
-  
-  server.send(200, "text/plain", "OK");
-  Serial.println("Mapping mode stopped");
-}
-
-
-void setMappingLED(bool on) {
-  if (!colorPixels || mappingCurrentIndex < 0) return;
-  if (!on) {
-    colorPixels->setPixelColor(mappingCurrentIndex, 0);
-  } else {
-    if (pixelColorOrder == COLOR_ORDER_RGB) {
-      colorPixels->setPixelColor(mappingCurrentIndex, colorPixels->Color(0, 255, 0));
-    } else {
-      colorPixels->setPixelColor(mappingCurrentIndex, colorPixels->Color(255, 0, 0));
-    }
-  }
-  colorPixels->show();
-}
-
-void stopMappingFlash() {
-  mappingFlashActive = false;
-  mappingFlashLEDState = false;
-  mappingFlashLastChange = 0;
-  mappingFlashCyclesRemaining = 0;
-  if (mappingCurrentIndex >= 0) {
-    colorPixels->setPixelColor(mappingCurrentIndex, 0);
-    colorPixels->show();
-  }
-}
-
-void startMappingFlash(int index) {
-  mappingCurrentIndex = index;
-  mappingFlashActive = true;
-  mappingFlashLEDState = false;
-  mappingFlashCyclesRemaining = MAPPING_FLASH_CYCLES;
-  mappingFlashLastChange = millis() - MAPPING_FLASH_OFF_MS; // trigger immediate ON
-  setMappingLED(false);
-}
-
-void updateMappingFlash() {
-  if (!mappingFlashActive || mappingCurrentIndex < 0) {
-    return;
-  }
-  unsigned long now = millis();
-  unsigned long interval = mappingFlashLEDState ? MAPPING_FLASH_ON_MS : MAPPING_FLASH_OFF_MS;
-  if (mappingFlashLastChange == 0) {
-    mappingFlashLastChange = now;
-    mappingFlashLEDState = false;
-  }
-  if (now - mappingFlashLastChange >= interval) {
-    mappingFlashLEDState = !mappingFlashLEDState;
-    mappingFlashLastChange = now;
-    if (mappingFlashLEDState) {
-      if (mappingFlashCyclesRemaining > 0) {
-        mappingFlashCyclesRemaining--;
-      }
-      setMappingLED(true);
-      if (mappingFlashCyclesRemaining == 0) {
-        // ensure we still turn off on next cycle
-      }
-    } else {
-      setMappingLED(false);
-      if (mappingFlashCyclesRemaining == 0) {
-        mappingFlashActive = false;
-      }
-    }
-  }
-}
-
-
 
 // Cycler mode handler
 // Helper function to process cycler gradient colors
@@ -2044,11 +1881,6 @@ void setupWebServer() {
   server.on("/pixelimage", handlePixelImage);
   server.on("/trainwheels", handleTrainWheels);
   
-  // VpixelMapper mapping mode endpoints
-  server.on("/startmapping", handleStartMapping);
-  server.on("/lighton", handleLightOn);
-  server.on("/next", handleNext);
-  server.on("/stopmapping", handleStopMapping);
   
   // OTA update routes
   server.on("/update", HTTP_GET, handleWebOTA);           // Show upload form
@@ -2066,7 +1898,7 @@ void setupWebServer() {
 
 // Helper function to check if a mode is currently active
 // Returns true if the mode is active and not in switching state
-bool isModeActive(Mode mode) {
+bool isModeActive(COLORMode mode) {
   return (currentMode == mode && !modeSwitching);
 }
 
@@ -2074,7 +1906,7 @@ bool isModeActive(Mode mode) {
 // Sets all LEDs red immediately, records timestamp, stops current mode,
 // initializes new mode, then switches after 1 second
 // Directly activate a mode without red feedback (used during startup)
-void activateModeDirect(Mode newMode) {
+void activateModeDirect(COLORMode newMode) {
   // Stop current mode's processing
   
   // Switch to new mode immediately
@@ -2117,7 +1949,7 @@ void activateModeDirect(Mode newMode) {
   saveSettings();
 }
 
-void switchMode(Mode newMode) {
+void switchMode(COLORMode newMode) {
   // Immediately set all LEDs to red (128 brightness) for visual feedback
   for (int i = 0; i < totalColorPixelCount; ++i) {
     colorPixels->setPixelColor(i, colorPixels->Color(128, 0, 0));  // Red at half brightness
@@ -2678,7 +2510,7 @@ void loadSettings() {
   // Load current mode
   uint8_t savedMode = EEPROM.read(EEPROM_ADDR_CURRENT_MODE);
   if (savedMode >= MODE_OFF && savedMode <= MODE_SINGLE_COLOR) {
-    currentMode = (Mode)savedMode;
+    currentMode = (COLORMode)savedMode;
     Serial.print("Loaded saved mode: ");
     Serial.println(currentMode);
   }
@@ -3018,7 +2850,7 @@ void effectsSetup() {
 // ============================================================================
 void loop() {
   // This function handles web server requests and runs the appropriate mode handler
-  // Mode switching is handled with visual feedback (1 second red display)
+  // COLORMode switching is handled with visual feedback (1 second red display)
   
   // Handle web server requests (non-blocking)
   // This checks for incoming HTTP requests and processes them
@@ -3060,7 +2892,7 @@ void loop() {
 //     }
 //     
 //     // Cycle to next mode
-//     Mode nextMode;
+//     COLORMode nextMode;
 //     switch (currentMode) {
 //       case MODE_OFF:
 //         nextMode = MODE_CYCLER;
@@ -3089,11 +2921,6 @@ void loop() {
 //   
 //   
   // If we're in mapping mode, run flashing pattern and skip other modes
-  if (isMappingMode) {
-    updateMappingFlash();
-    delay(5);  // allow WiFi/OTA to run
-    return;
-  }
   
   // Check if mode switch red feedback period has elapsed
   // If a mode switch was requested, wait 1 second with red LEDs before activating
