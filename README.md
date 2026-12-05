@@ -68,7 +68,7 @@ There are now two "strings" of NeoPixels, which are controlled separately.
 
 #### The Color Channel
 ##### Static Christmas Color
-Set the NeoPixels to a static representatio of the colors painted on the train.
+Set the NeoPixels to a static representation of the colors painted on the train.
 #### The Effects Channel
 ##### Static Wheels and Smoke
 Set all these NeoPixels to white or goldish color for a simple solution.
