@@ -4,7 +4,7 @@ cars and a train engine. The thing was festooned with incandescent Christmas lig
 of various colors that illuminated the colored parts of the train, and had animated
 wheels and smoke. Many of these lights were not lighting, so rather than chase down
 which ones needed replacement, I removed the incandescents and glued in NeoPixel-compatible
-LED bulbs in all the places there the incandescents had been. My brother had already 
+LED bulbs in all the places where the incandescents had been. My brother had already 
 written an Arduino program that made NeoPixels "dance" to the music using an ESP32
 chip that can be programmed using Arduino programming tools and libraries.
 
@@ -22,12 +22,12 @@ The web page triggers a web action that modifies global non-volatile variables.
 
 ### Main loop() function
 Arduino continually calls the loop() function.
-When the mail loop() runs, some globals tell the program which routine to run,
+When the main loop() runs, some globals tell the program which routine to run,
 and the globals for each routine are used.
 
 ##### server.handleClient();
 This gets the current stuff from the embedded web server and does its work.
-I'm guessing that the web handleer stuffs the user's changed variables
+I'm guessing that the web handler stuffs the user's changed variables
 into global non-volitile memory.
 
 ##### ArduinoOTA.handle();
